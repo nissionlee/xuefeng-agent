@@ -258,7 +258,7 @@ async function queryData(t){
   if(!dbData&&!webData)result+='DB和联网搜索均无结果。查询URL: recommend?province='+encodeURIComponent(info.province)+'&rank='+info.rank+'&score='+info.score+'&keyword='+encodeURIComponent((info.majors||[]).join(','))+'\n';
   return result;
 }
-function getCfg(){return{url:'https://token.sensenova.cn',key:'sk-hbv3dT9Ax1jFb2dJ7uzFl5yyivnoe4eB',model:'deepseek-v4-flash',tavily:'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'};}
+function getCfg(){return{url:'https://api.tokenrouter.com',key:'sk-i1En14h4p0RCvmjrvlrfSQTipH556sPYBSirSD76bmOFa9yp',model:'Qwen3.8-Max-free',tavily:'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'};}
 
 // Event bindings
 function B(id,ev,fn){var el=S(id);if(el)el[ev]=fn;}
