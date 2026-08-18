@@ -77,14 +77,16 @@ async function send(){
   var info=extractInfo(t);if(info.province){var pr='【省份志愿政策提醒】';var ng={'浙江':80,'山东':96,'河北':96,'重庆':96,'辽宁':112};var gg={'江苏':40,'广东':45,'湖北':45,'湖南':45,'福建':40,'北京':30,'天津':50,'上海':24,'海南':24,'河南':48,'四川':45,'陕西':45,'山西':45,'云南':40,'贵州':45,'内蒙古':45,'安徽':45,'江西':45,'黑龙江':40,'吉林':40,'广西':40,'甘肃':45,'新疆':45,'宁夏':45,'青海':45,'西藏':45};if(ng[info.province]){pr+=info.province+'是专业+院校模式，可填'+ng[info.province]+'个志愿。你必须推荐足够多的学校(至少30-50所)，不要只给3-5所！';}else if(gg[info.province]){pr+=info.province+'是院校+专业组模式，可填'+gg[info.province]+'个专业组。你必须推荐足够数量，填满80%以上位置！';}else{pr+=info.province+'请推荐足够多的学校和专业，并提醒注意调剂风险。';}ms.push({role:'system',content:pr});}
   for(var i=Math.max(0,c.msgs.length-25);i<c.msgs.length;i++)ms.push({role:c.msgs[i].role,content:c.msgs[i].content});
   try{
+    // 使用 CORS 代理解决跨域问题
+    var proxy='https://corsproxy.io/?';
     var apiUrl=cfg.url.replace(/\/+$/,'')+'/v1/chat/completions';
-    var r=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model||'gpt-3.5-turbo',messages:ms,temperature:0.7})});
+    var r=await fetch(proxy+encodeURIComponent(apiUrl),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model||'gpt-3.5-turbo',messages:ms,temperature:0.7})});
     if(!r.ok){var e=await r.json().catch(function(){return{};});throw new Error('LLM API '+(e.error&&e.error.message||'HTTP '+r.status)+' → '+apiUrl);}
     var d=await r.json();var reply=d.choices[0].message.content;
     if(dh&&dh.indexOf('暂无数据')<0)reply='[查询到的数据]\n'+dh+'\n---\n'+reply;
     else reply='[查询参数] '+dh+'\n---\n'+reply;
     c.msgs.push({role:'assistant',content:reply});
-  }catch(e){c.msgs.push({role:'assistant',content:'出错：'+e.message+'\n请检查API设置中的Base URL和Key是否正确'});}
+  }catch(e){c.msgs.push({role:'assistant',content:'出错：'+e.message+'\n可能是网络或CORS问题，请刷新页面重试'});}
   render();save();
 }
 
@@ -125,7 +127,7 @@ async function searchWeb(query, cfg, n){
     try{
       var ctrl=new AbortController();var to=setTimeout(function(){ctrl.abort();},12000);
       var tavUrl='https://api.tavily.com/search';
-      var r=await fetch(tavUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.tavily},body:JSON.stringify({query:query,search_depth:'basic',include_answer:true,max_results:n}),signal:ctrl.signal});
+      var r=await fetch('https://corsproxy.io/?'+encodeURIComponent(tavUrl),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.tavily},body:JSON.stringify({query:query,search_depth:'basic',include_answer:true,max_results:n}),signal:ctrl.signal});
       clearTimeout(to);
       if(r.ok){var d=await r.json();if(d.answer)results.push('[Tavily总结] '+d.answer);if(d.results){d.results.forEach(function(x){results.push(x.title+': '+x.content.slice(0,300));});}}
       else{console.warn('Tavily HTTP '+r.status);}
@@ -157,7 +159,7 @@ async function queryData(t){
       xp+='- "不想去新疆云贵"→region_avoid:["新疆","云南","贵州"]\n';
       xp+='返回JSON:{"province":"","rank":0,"score":0,"subject":"","majors":[],"schools":[],"region_pref":[],"region_avoid":[],"keywords":[]}\n';
       xp+='keywords填联网搜索关键词(如"四川 自动化 录取位次 2025")\n只返回JSON。\n用户消息: '+t;
-      var er=await fetch(cfg.url.replace(/\/+$/,'')+'/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model||'gpt-3.5-turbo',messages:[{role:'user',content:xp}],temperature:0,max_tokens:250})});
+      var er=await fetch('https://corsproxy.io/?'+encodeURIComponent(cfg.url.replace(/\/+$/,'')+'/v1/chat/completions'),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model||'gpt-3.5-turbo',messages:[{role:'user',content:xp}],temperature:0,max_tokens:250})});
       if(er.ok){
         var ed=await er.json();var raw=ed.choices[0].message.content.replace(/```/g,'').replace(/json/g,'').trim();
         var ai=JSON.parse(raw);
